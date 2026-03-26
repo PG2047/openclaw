@@ -308,6 +308,32 @@ describe("removePluginFromConfig", () => {
     expect(result.plugins?.enabled).toBe(true);
     expect(result.plugins?.deny).toEqual(["denied-plugin"]);
   });
+
+  it("removes matching extension channel config while preserving other channels", () => {
+    const config: OpenClawConfig = {
+      channels: {
+        "my-plugin": {
+          enabled: true,
+          apiKey: "secret",
+        },
+        telegram: {
+          botToken: "tg-token",
+        },
+      },
+      plugins: {
+        entries: {
+          "my-plugin": { enabled: true },
+        },
+      },
+    };
+
+    const { config: result } = removePluginFromConfig(config, "my-plugin");
+
+    expect(result.channels?.["my-plugin"]).toBeUndefined();
+    expect(result.channels?.telegram).toEqual({
+      botToken: "tg-token",
+    });
+  });
 });
 
 describe("uninstallPlugin", () => {
@@ -426,6 +452,40 @@ describe("uninstallPlugin", () => {
       expect(result.actions.directory).toBe(false);
       // Directory should still exist
       await expect(fs.access(pluginDir)).resolves.toBeUndefined();
+    }
+  });
+
+  it("drops leftover extension channel config during uninstall", async () => {
+    const pluginDir = await createPluginDirFixture(tempDir);
+
+    const config: OpenClawConfig = {
+      channels: {
+        "my-plugin": {
+          enabled: true,
+          apiKey: "secret",
+        },
+      },
+      plugins: {
+        entries: createSinglePluginEntries(),
+        installs: {
+          "my-plugin": {
+            source: "npm",
+            spec: "my-plugin@1.0.0",
+            installPath: pluginDir,
+          },
+        },
+      },
+    };
+
+    const result = await uninstallPlugin({
+      config,
+      pluginId: "my-plugin",
+      deleteFiles: false,
+    });
+
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.config.channels?.["my-plugin"]).toBeUndefined();
     }
   });
 

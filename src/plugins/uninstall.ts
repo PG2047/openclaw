@@ -60,7 +60,7 @@ export function resolveUninstallDirectoryTarget(params: {
 
 /**
  * Remove plugin references from config (pure config mutation).
- * Returns a new config with the plugin removed from entries, installs, allow, load.paths, and slots.
+ * Returns a new config with the plugin removed from plugin config and any matching channel config.
  */
 export function removePluginFromConfig(
   cfg: OpenClawConfig,
@@ -128,6 +128,12 @@ export function removePluginFromConfig(
     slots = undefined;
   }
 
+  let channels = cfg.channels;
+  if (channels && pluginId in channels) {
+    const { [pluginId]: _, ...rest } = channels;
+    channels = Object.keys(rest).length > 0 ? rest : undefined;
+  }
+
   const newPlugins = {
     ...pluginsConfig,
     entries,
@@ -157,6 +163,7 @@ export function removePluginFromConfig(
 
   const config: OpenClawConfig = {
     ...cfg,
+    channels,
     plugins: Object.keys(cleanedPlugins).length > 0 ? cleanedPlugins : undefined,
   };
 
